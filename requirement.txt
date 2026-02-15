@@ -1,0 +1,19 @@
+# API
+fastapi
+uvicorn[standard]
+
+# LangChain ecosystem
+langchain
+langgraph
+langchain_community
+
+# Gemini (Google)
+langchain-google-genai
+google-generativeai
+
+# RAG (resume)
+faiss-cpu
+pypdf
+
+# Optional but useful
+python-dotenv
