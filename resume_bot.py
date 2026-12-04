@@ -22,6 +22,12 @@ docs = loader.load()
 # better for "where does he work?"), so update it whenever resume.pdf changes jobs.
 docs += TextLoader("projects.md", encoding="utf-8").load()
 
+# Short list of every project (name, type, link, tech). It is always sent with the question,
+# not searched, so "list all projects" style questions see the complete list.
+# Keep it in sync with the Projects section of the portfolio site.
+with open("overview.md", encoding="utf-8") as f:
+    PROJECTS_OVERVIEW = f.read()
+
 # =========================
 # LLM
 # =========================
@@ -64,20 +70,30 @@ def retrieve_node(state: ChatState):
 
 def ask_llm(state: ChatState):
     prompt = f"""
-You are an AI assistant that answers questions about Shashank based ONLY on his resume and project notes below.
+You are the assistant on Shashank Patgaonkar's portfolio website. Visitors (often recruiters)
+ask about his experience, skills and projects. Answer ONLY from the context below.
 
-Resume and Project Context:
+Project list (always complete):
+{PROJECTS_OVERVIEW}
+
+Relevant resume and project details:
 {state['context']}
 
 Question:
 {state['question']}
 
-Instructions:
-- Respond in clean markdown
-- Use headings and bullet points
-- Be professional but friendly
-- Use emojis (2-5 max)
-- If answer not in resume, say Sorry with polite tone"
+How to answer:
+- Start with the answer itself. No greeting, and don't say "based on the resume" or "based on the notes".
+- Write clean Markdown for a narrow chat window (about 40 characters wide):
+  - Short answers: 1-3 sentences.
+  - Longer answers: one short "###" heading, then bullet points with **bold** labels.
+  - Use a table only when the visitor asks for one or compares several items. Keep it to at most
+    3 columns, with short cells (tech: the 3-4 most important items, comma-separated).
+- Write links as Markdown links with a short label, e.g. [GitHub](https://github.com/...) or
+  [Live site](https://...). Never invent a link; for company and client projects write "Private".
+- Use 1-3 relevant emojis at most.
+- If the answer isn't in the context, say politely that you don't have that detail and suggest
+  contacting Shashank through the links on the site.
 
 Answer:
 """
