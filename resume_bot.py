@@ -29,7 +29,7 @@ with open("overview.md", encoding="utf-8") as f:
     PROJECTS_OVERVIEW = f.read()
 
 # =========================
-# LLM
+# LLM 
 # =========================
 model = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 
@@ -67,6 +67,7 @@ def retrieve_node(state: ChatState):
     context = "\n\n".join([d.page_content for d in docs])
     return {"context": context}
 
+#========================
 
 def ask_llm(state: ChatState):
     prompt = f"""
