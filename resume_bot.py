@@ -3,7 +3,7 @@
 from langgraph.graph import StateGraph, START, END
 from typing import TypedDict
 from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
-from langchain_community.document_loaders import PyPDFLoader
+from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import FAISS
 from dotenv import load_dotenv
@@ -17,6 +17,11 @@ load_dotenv()
 loader = PyPDFLoader("resume.pdf")
 docs = loader.load()
 
+# Projects newer than the resume PDF. Add new projects to projects.md instead of editing the PDF.
+# Its "Quick facts" section repeats the current job from the resume (plain wording retrieves
+# better for "where does he work?"), so update it whenever resume.pdf changes jobs.
+docs += TextLoader("projects.md", encoding="utf-8").load()
+
 # =========================
 # LLM
 # =========================
@@ -26,8 +31,8 @@ model = ChatGoogleGenerativeAI(model="gemini-2.5-flash")
 # Split + Embed
 # =========================
 splitter = RecursiveCharacterTextSplitter(
-    chunk_size=800,
-    chunk_overlap=150
+    chunk_size=500,
+    chunk_overlap=100
 )
 chunks = splitter.split_documents(docs)
 
@@ -36,7 +41,7 @@ embeddings = GoogleGenerativeAIEmbeddings(
 )
 
 vectorstore = FAISS.from_documents(chunks, embeddings)
-retriever = vectorstore.as_retriever(search_kwargs={"k": 3})
+retriever = vectorstore.as_retriever(search_kwargs={"k": 5})
 
 
 # =========================
@@ -59,9 +64,9 @@ def retrieve_node(state: ChatState):
 
 def ask_llm(state: ChatState):
     prompt = f"""
-You are an AI assistant that answers questions about Shashank based ONLY on the resume below.
+You are an AI assistant that answers questions about Shashank based ONLY on his resume and project notes below.
 
-Resume Context:
+Resume and Project Context:
 {state['context']}
 
 Question:
@@ -77,7 +82,9 @@ Instructions:
 Answer:
 """
     response = model.invoke(prompt)
-    return {"answer": response.content}
+    # .content can be a list of content blocks (text plus a thinking signature) with
+    # newer langchain-google-genai; .text is always the plain answer string.
+    return {"answer": response.text}
 
 
 # =========================
